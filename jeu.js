@@ -124,8 +124,9 @@ function journal() {
   const t = el('table', '', `<tr><th>Secteur</th><th>Étoiles</th><th>Du premier coup</th></tr>` + SECTEURS.map((s, i) => { const [a, b] = S.stats[i]; return `<tr><td>${s.but}</td><td>${S.etoiles[i]} / 3</td><td>${b ? `${a} / ${b} (${Math.round(100 * a / b)} %)` : '–'}</td></tr>`; }).join(''));
   const faible = S.stats.map(([a, b], i) => [b ? a / b : 2, i]).sort((x, y) => x[0] - y[0])[0], j = new Date();
   const p = el('p', '', faible[0] < .75 ? `Conseil de LIM-1 : retravaille « ${SECTEURS[faible[1]].but} ».` : S.stats.some(s => s[1]) ? 'Beau parcours. Continue !' : 'Aucun vol enregistré pour le moment.');
+  const bilan = el('div', 'memo bilan'); if (S.stats.some(s => s[1])) bilan.innerHTML = `<h3>Ton code de bilan</h3><b class="code">${CODE.ecrire(S.etoiles, S.stats)}</b><small>Recopie-le à côté de ton nom et donne-le à ton professeur. Il contient seulement tes étoiles, tes pourcentages et ton nombre de questions.</small>`; else bilan.hidden = true;
   let sur = false; const raz = bt('Tout effacer', 'lien', () => { if (!sur) { sur = true; raz.textContent = 'Confirmer : effacer ma progression'; return; } S = vide(); garde(); accueil(); });
-  page(boite(el('h2', '', 'Journal de bord'), el('p', '', `Résultats au ${j.toLocaleDateString('fr-BE')}. Montre cet écran à ton professeur. Record en vol libre : ${S.record}.`), t, p, rangee(bt('Retour à la carte', 'fort', carte), raz)));
+  page(boite(el('h2', '', 'Journal de bord'), el('p', '', `Résultats au ${j.toLocaleDateString('fr-BE')}. Record en vol libre : ${S.record}.`), t, p, bilan, rangee(bt('Retour à la carte', 'fort', carte), raz)));
 }
 
 /* ---------- mission ---------- */

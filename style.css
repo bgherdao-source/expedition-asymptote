@@ -91,6 +91,7 @@ button:disabled{opacity:.45;cursor:default}
 .page h2{font-size:clamp(1.9rem,7vw,2.8rem)}
 .robot{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:start}.robot svg{width:64px}.robot p{margin:0;font-size:1.1rem}
 .memo{background:var(--panneau);border-radius:12px;padding:14px 16px}.memo h3{color:var(--ambre);font-size:1.05rem;margin-bottom:4px}
+.code{display:block;font:700 clamp(1.7rem,8.5vw,2.3rem)/1.3 Consolas,Menlo,'Roboto Mono',monospace;letter-spacing:.06em;white-space:nowrap}
 .etoiles{font-size:3rem;color:var(--trait);letter-spacing:8px;line-height:1}.etoiles b{color:var(--ambre);font-weight:400;display:inline-block;animation:pop .5s backwards}
 .etoiles b:nth-child(2){animation-delay:.25s}.etoiles b:nth-child(3){animation-delay:.5s}
 @keyframes pop{from{transform:scale(0) rotate(-90deg)}}
