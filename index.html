@@ -3,21 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Expédition Asymptote</title>
-<meta name="description" content="Un jeu d'aventure pour s'entrainer aux limites et aux asymptotes.">
-<meta name="theme-color" content="#0a1a20">
+<title>Départs : jeux de maths</title>
+<meta name="description" content="Des jeux pour s'entrainer en maths, de la 4e à la 6e secondaire.">
+<meta name="theme-color" content="#0b2545">
 <meta name="robots" content="noindex">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="style.css">
+<style>
+/* Tableau des départs d'une gare : chaque jeu est une destination. */
+:root{--fond:#0b2545;--ligne:#13386a;--trait:#2b5690;--texte:#fff;--doux:#b5cae6;--jaune:#ffe14d;--titre:"Helvetica Neue",Arial,"Liberation Sans",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.4 var(--titre)}
+main{max-width:860px;margin:auto;padding:clamp(20px,5vw,52px) 16px 48px}
+h1{font-size:clamp(2.3rem,9vw,4rem);line-height:1;margin:0 0 .3em;letter-spacing:-.02em}
+main>p{color:var(--doux);margin:0 0 26px;max-width:52ch}
+fieldset{border:0;padding:0;margin:0 0 22px}legend{font-weight:700;margin-bottom:10px;padding:0}
+.quais{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.quais button{font:inherit;line-height:1.15;color:inherit;background:var(--ligne);border:2px solid var(--trait);border-radius:6px;min-height:62px;padding:8px;cursor:pointer}
+.quais b{display:block;font-size:1.35rem}.quais small{color:var(--doux)}
+.quais [aria-pressed=true]{background:var(--jaune);border-color:var(--jaune);color:#0b2545}.quais [aria-pressed=true] small{color:#0b2545}
+button:focus-visible,a:focus-visible{outline:3px solid var(--jaune);outline-offset:3px}
+ul{list-style:none;margin:0;padding:0;border-top:2px solid var(--trait)}
+li{border-bottom:2px solid var(--trait)}li>a,li>div{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;padding:14px 8px;min-height:72px;color:inherit;text-decoration:none}
+li>a:hover{background:var(--ligne)}li strong{font-size:1.25rem;line-height:1.2}li a strong{color:var(--jaune)}
+li span{color:var(--doux);grid-column:1}li em{font-style:normal;grid-column:2;grid-row:1/3;text-align:right;white-space:nowrap}li a em{font-weight:700}li div strong{font-weight:400}li div em{color:var(--doux);font-size:.92rem}
+footer{color:var(--doux);font-size:.92rem;margin-top:24px;max-width:60ch}
+</style>
 </head>
 <body>
-<canvas id="ciel" aria-hidden="true"></canvas>
-<main id="app"></main>
-<noscript>Ce jeu a besoin de JavaScript.</noscript>
-<script src="questions.js"></script>
-<script src="code.js"></script>
-<script src="jeu.js"></script>
+<main>
+<h1>Départs</h1>
+<p>Chaque destination est un jeu qui t'entraine sur un chapitre de maths. Choisis ta classe.</p>
+<fieldset><legend>Ta classe</legend><div class="quais" id="quais"></div></fieldset>
+<ul id="liste" aria-live="polite"></ul>
+<footer>Pas de compte et aucun nom demandé. Ta progression reste sur cet appareil.</footer>
+</main>
+<noscript>Ces jeux ont besoin de JavaScript.</noscript>
+<script src="catalogue.js"></script>
+<script>
+(function () {
+  const C = window.CATALOGUE, quais = document.getElementById('quais'), liste = document.getElementById('liste'), lit = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const el = (t, h, c) => { const e = document.createElement(t); if (h !== undefined) e.textContent = h; if (c) e.className = c; return e; };
+  const etoiles = u => { try { return JSON.parse(lit('jeux-math-' + u) || lit(u === '5GUAA3' ? 'expedition-asymptote' : '')).etoiles.reduce((a, b) => a + b, 0); } catch (e) { return 0; } };
+  const montre = i => {
+    [...quais.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); try { localStorage.setItem('jeux-math-classe', i); } catch (e) { /* rien */ }
+    liste.replaceChildren(...C[i].uaa.map(([u, sujet, titre]) => { const li = el('li'), z = el(titre ? 'a' : 'div'); if (titre) z.href = u + '/index.html'; const n = titre ? etoiles(u) : 0;
+      z.append(el('strong', titre || sujet), el('span', titre ? `${sujet} (${u})` : u), el('em', titre ? (n ? `★ ${n} / 18` : 'Jouer') : 'Bientôt')); li.append(z); return li; }));
+  };
+  C.forEach((c, i) => { const b = el('button'); b.type = 'button'; b.append(el('b', c.annee), el('small', c.detail || 'année')); b.onclick = () => montre(i); quais.append(b); });
+  const m = lit('jeux-math-classe'); montre(m !== null && C[m] ? +m : 0);
+})();
+</script>
 </body>
 </html>

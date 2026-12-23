@@ -8,7 +8,7 @@ const bt = (h, c, f) => { const b = el('button', c, h); b.type = 'button'; b.onc
 const prof = /[?&]prof\b/.test(location.search);
 
 /* ---------- sauvegarde sur l'appareil ---------- */
-const CLE = 'expedition-asymptote', vide = () => ({ etoiles: [0, 0, 0, 0, 0, 0], stats: SECTEURS.map(() => [0, 0]), cristaux: 0, coques: [0], coque: 0, son: true, record: 0 });
+const NQ = 5, SEUIL = 3, CLE = 'expedition-asymptote', vide = () => ({ etoiles: [0, 0, 0, 0, 0, 0], stats: SECTEURS.map(() => [0, 0]), vus: SECTEURS.map(() => []), deja: SECTEURS.map(() => []), cristaux: 0, coques: [0], coque: 0, son: true, record: 0 });
 let S = vide();
 try { const s = JSON.parse(localStorage.getItem(CLE)); if (s && Array.isArray(s.etoiles) && s.etoiles.length === 6) S = Object.assign(S, s); } catch (e) { /* navigation privée */ }
 const garde = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) { /* rien */ } };
@@ -86,11 +86,13 @@ const robot = t => el('div', 'robot', ROBOT + `<p>${t}</p>`);
 const boite = (...n) => { const p = el('section', 'page'); p.append(...n); return p; };
 const rangee = (...n) => { const r = el('div', 'rangee'); r.append(...n); return r; };
 
+/* retour vers la page de tous les jeux */
+const tous = () => [bt('← Tous les jeux', 'lien', () => { location.href = '../index.html'; })];
 function accueil() {
   const a = el('section', 'accueil', `<div style="width:120px">${vaisseau()}</div><h1>Expédition <span>Asymptote</span></h1><p>La sonde Hypatie s'est perdue au bord de l'infini. Pars à sa recherche avec tes limites et tes asymptotes.</p>`);
   const debut = S.etoiles.every(e => !e);
-  a.append(rangee(bt(debut ? "Commencer l'expédition" : "Reprendre l'expédition", 'fort', carte), bt('Inviter par QR code', '', partage)));
-  a.append(el('p', '', `<small>Pas de compte : ta progression reste sur cet appareil.</small>`)); page(a);
+  a.append(rangee(bt(debut ? "Commencer l'expédition" : "Reprendre l'expédition", 'fort', carte), bt('Inviter par QR code', '', partage), ...tous()));
+  a.append(el('p', '', `<small>Pas de compte : ta progression reste sur cet appareil. Version 8.</small>`)); page(a);
 }
 function partage() {
   const i = el('img', 'qr'); i.src = 'qr.svg'; i.alt = 'QR code du jeu'; const l = el('p', '', `<a href="${ADRESSE}" style="color:var(--ambre);word-break:break-all">${ADRESSE.replace('https://', '')}</a>`);
@@ -108,12 +110,15 @@ function carte() {
   SECTEURS.forEach((s, i) => { const o = ouvert(i), b = bt(`<svg viewBox="0 0 60 60" aria-hidden="true">${ASTRES[i]}</svg><span class="nom">${s.nom}<small>${s.but}</small><span class="et" aria-label="${S.etoiles[i]} étoile(s) sur 3">${o ? etoile(S.etoiles[i]) : '🔒'}</span></span>`, 'planete' + (!large && pos[i][0] > 180 ? ' g' : '') + (o && !S.etoiles[i] ? ' cible' : ''), () => briefing(i));
     b.disabled = !o; b.style.left = pos[i][0] / W * 100 + '%'; b.style.top = pos[i][1] / H * 100 + '%'; c.append(b); });
   const t = el('div', 'entete'); t.append(el('h2', '', 'Carte de navigation'), el('span', 'solde', `${S.cristaux} cristaux`));
-  const b = el('div', 'barre'); b.append(bt('Vol libre', '', volLibre), bt('Hangar', '', hangar), bt('Journal de bord', '', journal), bt(S.son ? 'Son : oui' : 'Son : non', '', e => { S.son = !S.son; garde(); e.target.textContent = S.son ? 'Son : oui' : 'Son : non'; son.clic(); }));
-  page(t, c, b); let l = large; auRetaille = () => { if (matchMedia('(min-width:760px)').matches !== l) carte(); };
+  const p = prochain(), va = el('div', 'rangee'); va.append(bt(p < 0 ? 'Tous les niveaux sont franchis : réviser' : `Jouer le niveau ${p + 1} : ${SECTEURS[p].nom} →`, 'fort', p < 0 ? revision : () => briefing(p)));
+  const lib = bt(ouvert(1) ? 'Révision mélangée' : 'Révision (dès le niveau 2)', '', revision); lib.disabled = !ouvert(1);
+  const b = el('div', 'barre'); b.append(lib, bt('Hangar', '', hangar), bt('Journal de bord', '', journal), bt(S.son ? 'Son : oui' : 'Son : non', '', e => { S.son = !S.son; garde(); e.target.textContent = S.son ? 'Son : oui' : 'Son : non'; son.clic(); }));
+  const f = el('nav', 'fil'); f.setAttribute('aria-label', 'Retour'); f.append(...tous());
+  page(...(f.children.length ? [f] : []), t, c, va, b); let l = large; auRetaille = () => { if (matchMedia('(min-width:760px)').matches !== l) carte(); };
 }
 function briefing(i) {
   const s = SECTEURS[i], m = el('div', 'memo', `<h3>À retenir</h3>${s.memo}`);
-  page(boite(el('h2', '', s.nom), robot(s.recit), m, rangee(bt(s.boss ? 'Affronter la Singularité' : 'Décoller', 'fort', () => mission(i)), bt('Retour à la carte', 'lien', carte))));
+  page(boite(el('h2', '', s.nom), robot(s.recit), m, el('p', '', `<small>${NQ} questions. ` + (S.etoiles[i] ? 'Les questions changent à chaque partie.' : `Réponds aux ${NQ} : il faut au moins ${SEUIL} bonnes réponses pour ${i < SECTEURS.length - 1 ? 'ouvrir le niveau suivant' : 'terminer le jeu'}.`) + '</small>'), rangee(bt(s.boss ? 'Affronter la Singularité' : 'Décoller', 'fort', () => mission(i)), bt('Retour à la carte', 'lien', carte))));
 }
 function hangar() {
   const g = el('div', 'hangar'); COQUES.forEach((q, k) => { const a = S.coques.includes(k), b = bt(`${vaisseau(k)}<b>${q[0]}</b><small>${a ? (S.coque === k ? 'En service' : 'Choisir') : q[1] + ' cristaux'}</small>`, '', () => { if (!a) { S.cristaux -= q[1]; S.coques.push(k); son.fin(); } else son.clic(); S.coque = k; garde(); hangar(); });
@@ -126,41 +131,62 @@ function journal() {
   const p = el('p', '', faible[0] < .75 ? `Conseil de LIM-1 : retravaille « ${SECTEURS[faible[1]].but} ».` : S.stats.some(s => s[1]) ? 'Beau parcours. Continue !' : 'Aucun vol enregistré pour le moment.');
   const bilan = el('div', 'memo bilan'); if (S.stats.some(s => s[1])) bilan.innerHTML = `<h3>Ton code de bilan</h3><b class="code">${CODE.ecrire(S.etoiles, S.stats)}</b><small>Recopie-le à côté de ton nom et donne-le à ton professeur. Il contient seulement tes étoiles, tes pourcentages et ton nombre de questions.</small>`; else bilan.hidden = true;
   let sur = false; const raz = bt('Tout effacer', 'lien', () => { if (!sur) { sur = true; raz.textContent = 'Confirmer : effacer ma progression'; return; } S = vide(); garde(); accueil(); });
-  page(boite(el('h2', '', 'Journal de bord'), el('p', '', `Résultats au ${j.toLocaleDateString('fr-BE')}. Record en vol libre : ${S.record}.`), t, p, bilan, rangee(bt('Retour à la carte', 'fort', carte), raz)));
+  page(boite(el('h2', '', 'Journal de bord'), el('p', '', `Résultats au ${j.toLocaleDateString('fr-BE')}.`), t, p, bilan, rangee(bt('Retour à la carte', 'fort', carte), raz)));
 }
 
 /* ---------- mission ---------- */
+/* Règle (valable pour tous les jeux) : une série de NQ questions, à faire jusqu'au bout. SEUIL bonnes réponses au moins ouvrent le niveau suivant ; sinon, nouvelle série avec d'autres questions. Une question montrée ne revient jamais. */
+const montre = (i, k, e) => { S.deja[i].push(e); S.vus[i][k] = (S.vus[i][k] || 0) + 1; garde(); };
+const note = (i, r) => { S.stats[i][1]++; if (r === 2) S.stats[i][0]++; S.cristaux += r * 5; garde(); return ''; };
+const empreinte = q => { const t = [q.q, ...String(q.expl).split(/[ ;.]+/).sort(), ...(q.opts || []).slice().sort(), ...(q.rows || []).map(r => r.l).sort(), ...(q.L || []).slice().sort(), ...(q.lignes || [])].join('|'); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const neuve = (g, deja) => { for (let t = 0; t < 200; t++) { const q = g(), e = empreinte(q); if (!deja.includes(e)) return { q, e }; } return null; };
+function tirer(i) { // NQ questions d'idées différentes, les modèles les moins vus d'abord
+  const s = SECTEURS[i], idee = k => s.idees ? s.idees[k] : k, ordre = melange([...s.q.keys()]).sort((a, b) => (S.vus[i][a] || 0) - (S.vus[i][b] || 0));
+  for (const strict of [true, false]) { const l = []; for (const k of ordre) if (l.length < NQ && !(strict && l.some(x => idee(x.k) === idee(k)))) { const x = neuve(s.q[k], S.deja[i]); if (x) l.push({ k, ...x }); } if (l.length === NQ) return melange(l); }
+  S.deja[i] = []; return tirer(i); // des centaines de questions, toutes vues : on repart à zéro
+}
 function mission(i) {
-  const file = SECTEURS[i].q.map(g => ({ g, i })), total = file.length; let reste = 3, bons = 0, faits = 0, gain = 0;
+  const liste = tirer(i), res = [];
   const suite = () => {
-    if (reste === 0) return panne(i);
-    if (!file.length) return victoire(i, bons / total, gain);
-    const e = file.shift();
-    defi(e.g(), { part: faits / total, reste, mot: SECTEURS[i].boss ? `Singularité stable à ${Math.round(100 - 100 * faits / total)} %` : '', quitter: carte, fini: r => {
-      if (!e.bis) { S.stats[i][1]++; if (r === 2) { S.stats[i][0]++; bons++; } }
-      gain += r * 5; S.cristaux += r * 5; garde(); if (r) faits++; else { reste--; file.push({ g: e.g, i, bis: true }); } return r ? '' : (reste ? 'Une question du même type reviendra plus tard.' : ''); }, suite });
+    if (res.length === NQ) return res.filter(r => r).length >= SEUIL ? victoire(i, res) : presque(i, res);
+    const { q, k, e } = liste[res.length]; montre(i, k, e);
+    defi(q, { part: res.length / NQ, res, nb: NQ, mot: SECTEURS[i].boss ? `Singularité stable à ${Math.round(100 - 100 * res.length / NQ)} %` : '', quitter: carte, suite, fini: r => { res.push(r); return note(i, r); } });
   }; suite();
 }
-function panne(i) { son.non(); page(boite(el('h2', '', 'Boucliers à plat'), robot(`Le <i>Zénon</i> rentre se faire réparer. Relis le rappel ci-dessous et repars : les nombres auront changé, la méthode reste la même.`), el('div', 'memo', `<h3>À retenir</h3>${SECTEURS[i].memo}`), rangee(bt('Repartir', 'fort', () => mission(i)), bt('Retour à la carte', 'lien', carte)))); }
-function victoire(i, taux, gain) {
-  const e = taux >= .8 ? 3 : taux >= .5 ? 2 : 1, avant = S.etoiles[i]; S.etoiles[i] = Math.max(avant, e); garde(); son.fin();
-  const et = el('div', 'etoiles', '<b>★</b>'.repeat(e) + '★'.repeat(3 - e)); et.setAttribute('role', 'img'); et.setAttribute('aria-label', `${e} étoiles sur 3`);
-  const fin = i === 5; page(boite(el('h2', '', fin ? 'Hypatie est sauvée !' : 'Secteur franchi'), et, robot(SECTEURS[i].fin), el('p', '', `${gain} cristaux gagnés.` + (e < 3 ? ' Réponds plus souvent du premier coup pour gagner les étoiles manquantes.' : '')),
-    rangee(bt(fin ? 'Voir mon journal de bord' : 'Continuer la route', 'fort', fin ? journal : carte), bt('Rejouer ce secteur', 'lien', () => mission(i)))));
+const score = b => `<b>${b} bonne${b > 1 ? 's' : ''} réponse${b > 1 ? 's' : ''} sur ${NQ}</b>`;
+function presque(i, res) {
+  page(boite(el('h2', '', 'Presque !'), robot(`Tu as ${score(res.filter(r => r).length)}. ` + (S.etoiles[i] ? 'Le niveau suivant reste ouvert.' : `Il en faut au moins ${SEUIL} pour ${i < SECTEURS.length - 1 ? `ouvrir le niveau « ${SECTEURS[i + 1].nom} »` : 'terminer le jeu'}. Relis le rappel, puis essaie une nouvelle série : les questions seront différentes.`)),
+    el('div', 'memo', `<h3>À retenir</h3>${SECTEURS[i].memo}`), rangee(bt(`Nouvelle série de ${NQ} questions`, 'fort', () => mission(i)), bt('Retour à la carte', 'lien', carte))));
 }
-function volLibre() {
-  const dispo = SECTEURS.map((_, i) => i).filter(i => ouvert(i)); let reste = 3, score = 0;
-  const suite = () => { if (!reste) { const rec = score > S.record; if (rec) { S.record = score; garde(); son.fin(); } return page(boite(el('h2', '', rec ? 'Nouveau record !' : 'Fin du vol'), robot(`Distance parcourue : <b>${score}</b> ${score > 1 ? 'étapes' : 'étape'}. Record : ${S.record}.`), rangee(bt('Refaire un vol', 'fort', volLibre), bt('Retour à la carte', 'lien', carte)))); }
-    const i = dispo[Math.floor(Math.random() * dispo.length)], q = SECTEURS[i].q;
-    defi(q[Math.floor(Math.random() * q.length)](), { part: (score % 10) / 10, reste, mot: `Vol libre : ${score}`, quitter: carte, fini: r => { S.stats[i][1]++; if (r === 2) S.stats[i][0]++; S.cristaux += r * 5; garde(); r ? score++ : reste--; return ''; }, suite }); }; suite();
+function victoire(i, res) {
+  const taux = res.filter(r => r === 2).length / NQ, gain = res.reduce((s, r) => s + r * 5, 0);
+  const e = taux >= .8 ? 3 : taux >= .6 ? 2 : 1; S.etoiles[i] = Math.max(S.etoiles[i], e); garde(); son.fin();
+  const et = el('div', 'etoiles', '<b>★</b>'.repeat(e) + '★'.repeat(3 - e)); et.setAttribute('role', 'img'); et.setAttribute('aria-label', `${e} étoile${e > 1 ? 's' : ''} sur 3`);
+  const fin = i === 5; page(boite(el('h2', '', fin ? 'Hypatie est sauvée !' : 'Secteur franchi'), et, robot(SECTEURS[i].fin), el('p', '', `${score(res.filter(r => r).length)}. ${gain} cristaux gagnés.` + (e < 3 ? ` Pour 3 étoiles : ${Math.ceil(.8 * NQ)} réponses du premier coup sur ${NQ}, sans indice.` : '')),
+    rangee(bt(fin ? 'Voir mon journal de bord' : 'Niveau suivant →', 'fort', fin ? journal : () => briefing(i + 1)), bt('Rejouer avec d\'autres questions', 'lien', () => mission(i)), bt('Retour à la carte', 'lien', carte))));
+}
+/* Révision mélangée : NQ questions prises dans tous les niveaux ouverts, d'idées différentes. Dès le niveau 2 : avec un seul niveau, elle répèterait le niveau 1. */
+const prochain = () => SECTEURS.findIndex((_, i) => ouvert(i) && !S.etoiles[i]);
+function revision() {
+  const vu = e => S.vus[e.i][e.k] || 0, rang = {}, res = []; let gain = 0;
+  const liste = melange(SECTEURS.flatMap((s, i) => ouvert(i) ? s.q.map((_, k) => ({ i, k, cle: i + ' ' + (s.idees ? s.idees[k] : k) })) : [])).sort((a, b) => vu(a) - vu(b))
+    .filter((e, r, l) => l.findIndex(x => x.cle === e.cle) === r).map(e => ({ ...e, r: rang[e.i] = (rang[e.i] || 0) + 1 })).sort((a, b) => a.r - b.r).map(e => ({ ...e, ...neuve(SECTEURS[e.i].q[e.k], S.deja[e.i]) })).filter(e => e.q).slice(0, NQ);
+  const versSuite = () => { const p = prochain(); return p < 0 ? null : () => briefing(p); };
+  const suite = () => {
+    if (res.length === liste.length) { const p = versSuite(), b = res.filter(r => r).length; son.fin();
+      return page(boite(el('h2', '', 'Révision terminée'), robot(`<b>${b}</b> bonne${b > 1 ? 's' : ''} réponse${b > 1 ? 's' : ''} sur ${NQ}, et ${gain} cristaux de plus.`), rangee(...(p ? [bt('Niveau suivant →', 'fort', p)] : []), bt('Réviser encore', p ? 'lien' : 'fort', revision), bt('Retour à la carte', 'lien', carte)))); }
+    const { i, k, q, e } = liste[res.length]; montre(i, k, e);
+    defi(q, { part: res.length / NQ, res, nb: NQ, mot: `Révision : ${SECTEURS[i].nom}`, quitter: carte, suite, fini: r => { gain += r * 5; res.push(r); return note(i, r); } });
+  }; suite();
 }
 
 /* ---------- un défi ---------- */
 function defi(q, ctx) {
   let essai = 0, clos = false, aide = false;
-  const hud = el('div', 'hud'), quit = bt('✕', '', () => { if (clos || quit.dataset.sur) return ctx.quitter(); quit.dataset.sur = 1; dire('indice', 'Abandonner la mission ?', 'Appuie encore une fois sur ✕ pour revenir à la carte.'); }); quit.setAttribute('aria-label', 'Quitter la mission');
+  const hud = el('div', 'hud'), quit = bt('✕', '', () => { if (clos || quit.dataset.sur) return ctx.quitter(); quit.dataset.sur = 1; dire('indice', 'Abandonner la mission ?', 'Appuie encore une fois sur ✕ pour revenir à la carte. La série sera à recommencer.'); }); quit.setAttribute('aria-label', 'Quitter la mission');
   const piste = el('div', 'piste', `<div class="fait"></div>${vaisseau()}`), avance = p => { piste.children[0].style.width = p * 100 + '%'; piste.children[1].style.left = p * 100 + '%'; }; avance(ctx.part);
-  const bou = el('div', 'boucliers'), peintB = r => { bou.innerHTML = '⬢'.repeat(r) + '<s>⬢</s>'.repeat(3 - r); bou.setAttribute('aria-label', r + ' boucliers'); }; bou.setAttribute('role', 'img'); peintB(ctx.reste);
+  const bou = el('div', 'boucliers'); bou.setAttribute('role', 'img');
+  const peintR = () => { bou.innerHTML = Array.from({ length: ctx.nb }, (_, k) => `<b class="pion ${ctx.res[k] === undefined ? (k === ctx.res.length && !clos ? 'ici' : '') : ctx.res[k] ? 'bon' : 'rate'}"></b>`).join(''); bou.setAttribute('aria-label', `Question ${Math.min(ctx.res.length + 1, ctx.nb)} sur ${ctx.nb}`); }; peintR();
   hud.append(quit, piste, bou);
   const graph = q.g || q.draw, zone = el('div', 'defi' + (graph ? ' duo' : '') + (q.type === 'cadrans' ? ' reglage' : '')), enonce = el('div', 'enonce', (ctx.mot ? `<small class="solde">${ctx.mot}</small>` : '') + `<div>${q.q}</div>`), corps = el('div');
   let cv = null, scene = () => q.g; if (graph) { cv = el('canvas', 'radar'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Graphique, de −6 à 6 sur chaque axe'); zone.append(cv); }
@@ -177,8 +203,8 @@ function defi(q, ctx) {
     if (val.disabled) return; const r = J.juste();
     if (r || essai) {
       clos = true; J.montre(); ind.remove(); val.disabled = false; val.textContent = 'Continuer'; corps.querySelectorAll('button').forEach(b => b.disabled = true);
-      const pts = r ? (essai || aide ? 1 : 2) : 0, mot = ctx.fini(pts);
-      if (r) { son.ok(); dire('ok', pts === 2 ? melange(['Exact !', 'Bien vu !', 'Cap parfait !', 'Trajectoire idéale !'])[0] : 'Rattrapé !', q.expl); } else { son.non(); peintB(ctx.reste - 1); dire('non', 'Bouclier touché', q.expl + (mot ? ` <i>${mot}</i>` : '')); }
+      const pts = r ? (essai || aide ? 1 : 2) : 0, mot = ctx.fini(pts), ajout = mot ? ` <b class="suite">${mot}</b>` : ''; peintR();
+      if (r) { son.ok(); dire('ok', pts === 2 ? melange(['Exact !', 'Bien vu !', 'Cap parfait !', 'Trajectoire idéale !'])[0] : 'Rattrapé !', q.expl + ajout); } else { son.non(); dire('non', 'Pas cette fois', q.expl + ajout); }
       if (cv) { const s = q.draw ? q.draw(r && J.v ? J.v() : q.ok, true) : q.g; scene = () => s; r ? vol(cv, s) : radar(cv, s); }
       val.focus({ preventScroll: true });
     } else { essai = 1; son.non(); J.rate && J.rate(); dire('indice', 'Pas encore. Encore un essai !', q.aide); ind.disabled = true; }

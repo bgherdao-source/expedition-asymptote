@@ -28,6 +28,7 @@ button:disabled{opacity:.45;cursor:default}
 .accueil h1{font-size:clamp(2.7rem,12vw,5rem);letter-spacing:-.01em}
 .accueil h1 span{color:var(--ambre)}
 .accueil p{font-size:1.08rem;color:var(--doux);max-width:46ch;margin:0}
+.fil{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}.fil .lien{padding-inline:0}
 .entete{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
 .entete h2{font-size:1.45rem}
 .solde{font-family:var(--titre);color:var(--ambre);white-space:nowrap}
@@ -100,3 +101,5 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,t
 .hangar [aria-pressed=true]{border-color:var(--ambre)}
 .qr{background:#fff;border-radius:14px;padding:12px;width:min(280px,72vw)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pion{display:inline-block;width:13px;height:13px;margin-left:5px;border-radius:50%;border:2px solid #3f6570}.pion.ici{border-color:var(--texte,#eef3ea)}.pion.bon{background:#7ddcb0;border-color:#7ddcb0}.pion.rate{border-color:#ff7a63;border-radius:3px}.retour .suite{color:#f4b740}
+.mesures{border-collapse:collapse;margin:12px auto 0;font-size:1rem}.mesures td{border:1px solid var(--trait);padding:7px 8px;text-align:center}
